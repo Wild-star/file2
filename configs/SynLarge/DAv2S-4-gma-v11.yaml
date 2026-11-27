@@ -1,0 +1,46 @@
+# v11：官方线性档 + GMA（ICCV 2021）。不动分类头几何，不加代价体。
+# 从官方 DAv2S-4 加载；GMA 末层零初始化 → 第 0 步等价官方前向。
+# 不叠 AdaBins/DORN，避免和 v7 域偏置混因子。Things EPE>1.20 停。
+ALGORITHM: "waft"
+WAFT:
+  MAX_DISP: 800
+  LOSS: ['mixlap_40']
+  BIN_SPACING: "linear"
+  GMA: True
+  GMA_HEADS: 4
+  GMA_POOL: 4
+  FEATURE_ENCODER:
+    TYPE: "dav2"
+    ARCH: "vits"
+    LORA_RANK: 8
+    LORA_ALPHA: 16
+  ITERATIVE_MODULE:
+    TASK: ['delta', 'delta', 'delta']
+    DELTA_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+    PROP_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+DATASETS:
+  TRAIN: ("sceneflow", "tartanair", "crestereo", "sintelstereo", "vkitti2", "instereo2k")
+  MUL: (1, 1, 1, 1, 1, 1)
+  CROP_SIZE: [480, 640]
+  TEST: ("things", "kitti_2015_training_all")
+TEST:
+  EVAL_PERIOD: 10000
+  EVAL_AT_START: False
+  KILL_IF_EPE_ABOVE: 1.20
+  EVAL_THRESH: (['1.0', '3.0'], ['3.0'])
+  EVAL_MAX_DISP: [null, null]
+  EVAL_ONLY_VALID: (True, True)
+SOLVER:
+  MIX_PRECISION: True
+  NO_RESUME_OPTIMIZER: True
+  IMS_PER_BATCH: 16
+  MAX_ITER: 40000
+  CHECKPOINT_PERIOD: 10000
+  BASE_LR: 0.0001
+  RESUME: "ckpts/official/SynLarge/DAv2S-4.pth"

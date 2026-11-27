@@ -21,3 +21,5 @@ datasets*
 build/
 dist/
 *.egg-info/
+# local sample bundle (KITTI demo pair), not part of code
+local_bundle/
