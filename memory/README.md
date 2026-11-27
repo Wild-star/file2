@@ -15,5 +15,8 @@ audience: agent
 | `decisions.md` | 判断一条线能不能继续、能不能和官方裸权重比 |
 | `experiments.md` | 需要已经测过的数字 |
 | `plan.md` | 当前在跑什么、下一刀做什么、怎样算结束 |
+| `research/2026-11-27-upsample-bound.md` | 改上采样或梯度损失之前。先做 U0–U2 |
+| `proposals/2026-11-27-execution-plan-v2.md` | 读数、噪声底、v14 三分支、覆盖与蒸馏 |
+| `research/2026-11-27-verification-round2.md` | 论文编号和 FoundationStereo 口径更正 |
 
-当前状态：v14 有界尺度场正在训练。对照固定为 v12。尺子、GMA、代价体、左右互查已经结案。
+当前状态：v14 有界尺度场正在训练。对照固定为 v12。下一次评测先做凸上采样的 U0–U2，不改代码。尺子、GMA、代价体、左右互查已经结案，但 0.02 个百分点的差别在噪声底出来之前只记为「未检测到」。
