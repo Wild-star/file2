@@ -7,6 +7,12 @@ audience: agent
 method: arXiv API + abs 页面逐条核验编号与摘要
 ---
 
+> **勘误（2026-11-27，读源码核对后）** 本文中以下两类表述不成立，以 `proposals/2026-11-27-model-design-v1.md` 第 0 节为准：
+> 1. "WAFT 每轮重算 `net`、不留跨迭代隐藏态"错误——`waft.py:294` 的 `delta_proj` 把上一轮 `net` 作为输入，隐藏态是携带的。真正可比于 Selective-Stereo 的点是：低频（ViT@1/16）与高频（`res_convs`@1/2）在 `final_mlp` 里**固定拼接**，没有自适应选择权重。
+> 2. "`disp.detach()` 使误差传播弱 / 应去掉 detach"不成立——RAFT（`raft.py:123`）、RAFT-Stereo（`raft_stereo.py:109`）、IGEV（`igev_stereo.py:200`）均 detach，是惯例。迭代加深只应由 P0-d 实测曲线决定。
+> 受影响位置：A8 / 3.1 表 / 3.5 节 / E2-3 / P3-b / "迭代中的隐藏态"一条。
+
+
 # 文献核验清单与决策映射
 
 方法说明：本文件的每条 arXiv 编号都通过 `export.arxiv.org/api/query` 或 `arxiv.org/abs/*` 页面**逐一核验过标题**，不再依赖记忆。写作过程中出现过两次记忆错误（把 IGEV 记成 2303.15241、把 Selective-Stereo 记成 2404.08344，实际分别是流体物理与控制论论文），因此凡未在本文表格中出现的编号一律视为未核实。

@@ -8,6 +8,12 @@ audience: agent
 supersedes: 无（不覆盖 memory/plan.md，待 R2 双签后合入）
 ---
 
+> **勘误（2026-11-27，读源码核对后）** 本文中以下两类表述不成立，以 `proposals/2026-11-27-model-design-v1.md` 第 0 节为准：
+> 1. "WAFT 每轮重算 `net`、不留跨迭代隐藏态"错误——`waft.py:294` 的 `delta_proj` 把上一轮 `net` 作为输入，隐藏态是携带的。真正可比于 Selective-Stereo 的点是：低频（ViT@1/16）与高频（`res_convs`@1/2）在 `final_mlp` 里**固定拼接**，没有自适应选择权重。
+> 2. "`disp.detach()` 使误差传播弱 / 应去掉 detach"不成立——RAFT（`raft.py:123`）、RAFT-Stereo（`raft_stereo.py:109`）、IGEV（`igev_stereo.py:200`）均 detach，是惯例。迭代加深只应由 P0-d 实测曲线决定。
+> 受影响位置：A8 / 3.1 表 / 3.5 节 / E2-3 / P3-b / "迭代中的隐藏态"一条。
+
+
 # 执行规划 v2
 
 ## 0. 本规划的三个前提（已核对，非假设）
