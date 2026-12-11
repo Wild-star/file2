@@ -347,7 +347,7 @@ class DispEvaluator(DatasetEvaluator):
         epe = torch.tensor(epe).mean().item()
         n_val = torch.tensor(val).sum().item()
         d1 = torch.tensor(d1).sum().item() / n_val * 100 if n_val > 0 else 0.0
-        res = {'epe': epe, 'd1': d1}
+        res = {'epe': epe, 'd1': d1, 'n_valid': int(n_val)}
         for k, v in thres_metric.items():
             res[f'bad {k}'] = torch.tensor(v).mean().item() * 100
         results = {'disp': res}

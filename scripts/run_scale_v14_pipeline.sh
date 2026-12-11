@@ -3,6 +3,9 @@
 # 占卡被收掉且训练没结束时，等下一张 a100-hold 起来，从 checkpoint_latest 续训。
 # 不取消任何占卡。失败时打出 V14_SMOKE_FAIL / V14_DIVERGED，留给巡检处理。
 set -u
+# MASTER-PLAN §1.1：切断自动续训。v14 已停，禁止再等下一张占卡续 checkpoint_latest。
+echo "STOPPED_BY_MASTER_PLAN $(date) see memory/MASTER-PLAN.md §1.1" >&2
+exit 1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 mkdir -p logs datasets

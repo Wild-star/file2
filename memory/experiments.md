@@ -96,4 +96,10 @@ U0–U2（KITTI 2015 训练划分，官方 vs v12 同一次前向）：上采样
 
 终值 Things 好于 v12（0.879 vs 0.913），KITTI 差于 v12（3.355 / 3.605 vs 3.343 / 3.599），也差于 R1 终值（3.335 / 3.584）。成功线、可接受线都没过，认输线踩上。权重：`ckpts/SynLarge/DAv2S-4-distill-r2/42/step_010000.pth`（临时最好）与 `step_040000.pth`。
 
-来源：各 `ckpts/SynLarge/*/42/log.txt`。这些日志和权重不在 git 里。
+v12 目录里现在只有 `step_040000.pth`，1/2/3 万步 checkpoint 不在，总纲 §9.6 旁证做不了。
+
+WMGStereo 本地没有，S1 的 WMG 留出行缺数据。
+
+v11 / v13 / v14 权重按总纲 §2 移入 `archive/closed-lines/`，不删除。
+
+来源：各 `ckpts/SynLarge/*/42/log.txt` 与训练 copypaste。权重不在 git 里。

@@ -8,19 +8,21 @@ audience: agent
 
 # 实验记忆
 
-给后续 agent 读取。先读本页，再按任务打开对应文件。不要把这里的结论改成「还没做对照」。
+## 先读这一份
+
+**`MASTER-PLAN.md` 是总纲**：停线、归档、健康主线（B8 + M1/M2/M3）、执行序列 S0–S7、验收口径、不做清单。冲突时以总纲为准。
+
+给后续 agent 读取。不要把这里的结论改成「还没做对照」。
 
 | 文件 | 何时读 |
 | --- | --- |
-| `decisions.md` | 判断一条线能不能继续、能不能和官方裸权重比 |
-| `experiments.md` | 需要已经测过的数字 |
-| `plan.md` | 当前在跑什么、下一刀做什么、怎样算结束 |
-| `proposals/2026-12-11-status-and-direction.md` | **当前进度与方向**。R2 终值、口径、叙事分叉、下一刀 |
-| `proposals/2026-12-10-next-solution.md` | S0→S1→S2 单因子顺序。S1 已跑完认输 |
-| `proposals/2026-11-27-stitching-spec-v1.md` | 模块缝合规格，取代 model-design-v1 冲突部分 |
-| `proposals/2026-11-27-model-design-v1.md` | 整体模块设计 v1，顶部有更正块 |
-| `research/2026-11-29-upsample-u-result.md` | U0–U2 已测。上采样没有放大误差 |
-| `proposals/2026-11-27-execution-plan-v2.md` | 读数、噪声底、覆盖与蒸馏 |
-| `research/2026-11-27-verification-round2.md` | 论文编号和 FoundationStereo 口径更正 |
+| `MASTER-PLAN.md` | **当前主线**。先做 §1 停线再按 §4 |
+| `plan.md` | 远程正在跑哪一步 |
+| `decisions.md` | 一条线能不能继续 |
+| `experiments.md` | 已经测过的数字 |
+| `proposals/2026-12-11-baseline-decision.md` | B8 基线与 S1 schema |
+| `proposals/2026-12-11-plan-v4-modules.md` | M1/M2/M3 设计 |
+| `proposals/2026-12-11-status-and-direction.md` | R2 终值与口径备忘 |
+| `research/2026-11-29-upsample-u-result.md` | U0–U2 已测，并入 M1/M2 验收 |
 
-当前状态：R2 同构蒸馏已跑完并认输。Things EPE 0.879 最好，KITTI D1 3.355 未过 v12（3.343）。S0 已完成。对照仍是 v12。朴素全像素蒸馏暂停。下一刀需点头，见 `proposals/2026-12-11-status-and-direction.md`。
+当前状态：按总纲执行 S0→S1。R2 朴素蒸馏已认输，数字仍作 S1 对照。v14/v13/v11 归档不删。对照将换成 B8；B8 训完之前，历史对照仍是 v12。

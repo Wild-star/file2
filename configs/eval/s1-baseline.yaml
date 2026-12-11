@@ -1,0 +1,53 @@
+# S1 基线数字表：DAv2-S、3 次 delta。禁止 GT<192。
+# 用 --eval-only --ckpt 换权重。细阈值一次打出 bad@0.5/1/2/3/4。
+ALGORITHM: "waft"
+WAFT:
+  MAX_DISP: 800
+  LOSS: ['mixlap_40']
+  BIN_SPACING: "linear"
+  GMA: False
+  FEATURE_ENCODER:
+    TYPE: "dav2"
+    ARCH: "vits"
+    LORA_RANK: 8
+    LORA_ALPHA: 16
+  ITERATIVE_MODULE:
+    TASK: ['delta', 'delta', 'delta']
+    DELTA_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+    PROP_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+DATASETS:
+  CROP_SIZE: [480, 640]
+  TEST: (
+    "kitti_2015_training_all", "kitti_2015_training_nonocc",
+    "kitti_2012_training_all", "kitti_2012_training_nonocc",
+    "eth3d_all", "eth3d_nonocc",
+    "middlebury_F_all", "middlebury_F_nonocc",
+    "middlebury_H_all", "middlebury_H_nonocc",
+    "middlebury_Q_all", "middlebury_Q_nonocc",
+  )
+TEST:
+  EVAL_THRESH: (
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+    ['0.5', '1.0', '2.0', '3.0', '4.0'],
+  )
+  EVAL_MAX_DISP: [null, null, null, null, null, null, null, null, null, null, null, null]
+  EVAL_ONLY_VALID: (True, True, True, True, True, True, True, True, True, True, True, True)
+SOLVER:
+  MIX_PRECISION: True
+  NO_RESUME_OPTIMIZER: True
