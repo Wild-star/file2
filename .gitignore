@@ -23,3 +23,16 @@ dist/
 *.egg-info/
 # local sample bundle (KITTI demo pair), not part of code
 local_bundle/
+
+# runtime and closed-line dumps (MASTER-PLAN §2)
+logs/
+archive/
+runs/
+.claude/
+assets/
+papers/
+thirdparty/Depth-Anything-3/
+thirdparty/academic-research-skills/
+train_v3.log
+*.docx
+周报*.docx

@@ -1,6 +1,8 @@
 #!/bin/bash
 # S0 诊断完立刻在同一张 a100-hold 上开 S1（R2 蒸馏）。不新占卡。
 set -u
+echo "STOPPED_BY_MASTER_PLAN $(date) R2 done; do not auto-restart. see memory/MASTER-PLAN.md" >&2
+exit 1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 mkdir -p logs runs/eval/s0

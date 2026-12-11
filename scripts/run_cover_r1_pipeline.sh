@@ -3,6 +3,8 @@
 # 占卡被收掉且训练没结束时，等下一张 a100-hold，从 checkpoint_latest 续训。
 # 不取消任何占卡。
 set -u
+echo "STOPPED_BY_MASTER_PLAN $(date) R1 done; do not auto-restart. see memory/MASTER-PLAN.md" >&2
+exit 1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 mkdir -p logs

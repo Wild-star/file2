@@ -2,6 +2,8 @@
 # DA3-SMALL + 细节主干 + 亲和性 mask + 3×3 选择。8 集，4 万步。
 # 占卡被收掉且训练没结束时，等下一张 a100-hold，从 checkpoint_latest 续训。
 set -u
+echo "STOPPED_BY_MASTER_PLAN $(date) DA3 stitch closed; see memory/MASTER-PLAN.md" >&2
+exit 1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 mkdir -p logs
