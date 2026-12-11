@@ -6,6 +6,8 @@ status: active
 audience: agent
 ---
 
+> **⚠ 本文件已被 `MASTER-PLAN.md` 取代为主线的权威来源。** 下列内容保留为历史记录与论证细节；凡与总纲冲突，以总纲为准。
+
 # 已定结论
 
 ## 对照

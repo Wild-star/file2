@@ -6,6 +6,8 @@ status: active
 audience: agent
 ---
 
+> **⚠ 本文件已被 `MASTER-PLAN.md` 取代为主线的权威来源。** 下列内容保留为历史记录与论证细节；凡与总纲冲突，以总纲为准。
+
 # 已测数字
 
 单位是百分数，越低越好。Things 是 FlyingThings 平均误差。KITTI 是 2015 训练划分，官方也是在这套图上零样本测的。
