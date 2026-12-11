@@ -18,5 +18,7 @@ audience: agent
 | `research/2026-11-27-upsample-bound.md` | 改上采样或梯度损失之前。先做 U0–U2 |
 | `proposals/2026-11-27-execution-plan-v2.md` | 读数、噪声底、v14 三分支、覆盖与蒸馏 |
 | `research/2026-11-27-verification-round2.md` | 论文编号和 FoundationStereo 口径更正 |
+| `research/2026-12-11-stereo-sota-2025-2026.md` | 2025–2026 现状与分协议指标表（2027 年 arXiv 为零） |
+| `proposals/2026-12-11-plan-v3-core-bet.md` | **当前建议主线**：零训练插值扫描 → 数据实验 → 先验融合；含 5 天骨干升级的成本核算 |
 
 当前状态：v14 有界尺度场正在训练。对照固定为 v12。下一次评测先做凸上采样的 U0–U2，不改代码。尺子、GMA、代价体、左右互查已经结案，但 0.02 个百分点的差别在噪声底出来之前只记为「未检测到」。
