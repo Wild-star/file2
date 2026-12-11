@@ -28,7 +28,7 @@ S0 已完成：活代码只留 warp-only WAFT（encoder → bins → 3× warp de
 | 步 | 状态 |
 | --- | --- |
 | S0 停线归档 | 完成：活代码已剔除闭线路 |
-| S1 基线数字表 official / v12 / R1 / R2 | 进行中（YAML 已修好） |
+| S1 基线数字表 official / v12 / R1 / R2 | 进行中（YAML 已修好，正在评官方权重） |
 | S2 MDE | 待 S1 |
 | S3 训练 B8 | 待门禁 |
 | S4–S6 M1/M2/M3 | 串行 |
