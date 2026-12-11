@@ -13,9 +13,9 @@ audience: agent
 
 ## 正在做
 
-**S0** 停线与归档（总纲 §1–§2）。占卡 `264842` 留给新主线，继任 `264843` 继续排队。不要 scancel 这两份。`258936` 已不在队列。
+**S1** 基线数字表：official / v12 / R1 / R2。占卡 `264842` 留给新主线，继任 `264843` 继续排队。不要 scancel 这两份。
 
-v14 自动续训已切断：`scripts/run_scale_v14_pipeline.sh` 入口直接退出。
+S0 已完成：活代码只留 warp-only WAFT（encoder → bins → 3× warp delta → convex upsample）。GMA / scale / stitch / fusion / AdaBins / DA3 / 蒸馏已移出 `algorithms/waft.py` 与 `model/`，配置与脚本进 `archive/closed-lines/`。未实现 M1/M2/M3。
 
 ## 主线
 
@@ -27,8 +27,8 @@ v14 自动续训已切断：`scripts/run_scale_v14_pipeline.sh` 入口直接退�
 
 | 步 | 状态 |
 | --- | --- |
-| S0 停线归档 | 进行中 |
-| S1 基线数字表 official / v12 / R1 / R2 | S0 完成后立刻开 |
+| S0 停线归档 | 完成：活代码已剔除闭线路 |
+| S1 基线数字表 official / v12 / R1 / R2 | 进行中（YAML 已修好） |
 | S2 MDE | 待 S1 |
 | S3 训练 B8 | 待门禁 |
 | S4–S6 M1/M2/M3 | 串行 |

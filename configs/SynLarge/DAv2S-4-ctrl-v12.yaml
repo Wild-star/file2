@@ -6,7 +6,6 @@ WAFT:
   MAX_DISP: 800
   LOSS: ['mixlap_40']
   BIN_SPACING: "linear"
-  GMA: False
   FEATURE_ENCODER:
     TYPE: "dav2"
     ARCH: "vits"
