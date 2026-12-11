@@ -10,19 +10,42 @@ inputs: 已核验论文数字（IGEV 2303.06615 / Selective-Stereo 2403.00486 / 
 
 # 模块创新框架选型
 
-## 0. 结论
+## 0. 结论（2026-12-11 第二次修正，推翻前一版的 IGEV 方案）
 
-**主框架：IGEV（plain ConvGRU 版）。**
-**对照行：Selective-IGEV**（作为"已发表的同族模块"参照，不作 base）。
-**备选：DEFOM-Stereo（ViT-S）。**
-**WAFT 降为"迁移验证目标"，不再作为主框架。**
+**主框架：WAFT-Stereo（ECCV 2026）—— 也就是团队现有的代码库。**
+**备选：PromptStereo（CVPR 2026）。**
+**IGEV / Selective-IGEV 撤出 base 位置，只保留为"历史下限行"。**
 
-> **host 细则（2026-12-11 追加）**：代码库用 Selective-Stereo 仓库（它同时维护 IGEV 与 RAFT 两条线），但**模型主体取其 IGEV 版、不启用 SRU**。Selective-IGEV 的 SRU+CSA 作为一条**参照行**保留在表里，用来证明"我们的模块增益 ≥ 一个已发表的同族模块增益"。
-> **理由**：①plain IGEV 的 ConvGRU 是单点插入，我们的 M1/M2/M3 与 SRU 正交，不需要它的多频机制；②若以 Selective-IGEV 为 base，任何增益都会与 SRU 产生交互，归因不清；③Selective-Stereo 已经占住了"多频隐藏态"这一格，见 §5 对 M4 的处理。
+### 0.1 我上一版的错误
 
-理由一句话：**只有 IGEV 系与 DEFOM 的 canonical 训练协议（SceneFlow-only）我们能在盘上完整执行；WAFT 的 canonical 协议是 SynLarge 12 数据集 400k 步，我们执行不了，因此我们的数字永远无法与它的论文表并列。**
+上一版建议"降级到 IGEV（2023）/ Selective-IGEV（2024）换取协议可执行"。这是**用错误的代价换问题**：2027 年拿 2024 年的方法当 base，框架上就站不住，审稿人第一句就会问"为什么不基于 2026 的 SOTA"。
 
----
+### 0.2 事实核查：团队现有的 base 本身就是最新的
+
+| 证据 | 内容 |
+|---|---|
+| 仓库 | `princeton-vl/WAFT-Stereo`，标注 **[ECCV 2026]**，182 stars，最后更新 **2026-12-07** |
+| 权重 | HuggingFace `MemorySlices/WAFT-Stereo`，含 `SynLarge` 目录，作者建议下游直接用 |
+| 本地代码 | 就是该官方仓库：`bridgedepth/`、`submission.py`、`configs/eval/eth3d.yaml`、`view_dataset.py` 全部对得上 |
+| 提交通道 | `submission.py` 自带 `create_kitti_submission` 等，按 `--dataset eth3d/kitti/...` 出提交文件 |
+
+**结论：我们不是落后，是《比较对象》选错了。** WAFT-Stereo 是当前公开可用的最新立体匹配代码库之一，而且我们已经跑通了它（40k 步 6.25 h、两个权重、v11–v14 全部历史）。
+
+### 0.3 协议不可复现怎么办：换解法，不换框架
+
+WAFT 的 canonical 协议需要 SynLarge（12 数据集 / 330 万对），我们只有 8 集。**解决方式不是降级框架，而是三档报告结构：**
+
+| 档 | 内容 | 作用 |
+|---|---|---|
+| **① 内部单变量**（唯一判据来源） | 同一 WAFT-8 集配方：baseline vs +模块 | 归因干净。绝对数字不必等于 WAFT 论文 |
+| **② 对外锚点** | 用仓库自带 `submission.py` 提交 **KITTI testing / ETH3D testing / Middlebury** | 拿到同榜可比数字，弥补"绝对数字不同源" |
+| **③ 文献对照行** | 2026 方法在各自协议下的公开数字（PromptStereo / MonSter++ / DEFOM / GREATEN / WAVE / LAS2 / Fast-FS） | 只作背景，**明确标注协议不同，不混比** |
+
+### 0.4 顺手修掉 ETH3D 的 1 箱畸变
+
+上一版实测：`MAX_DISP=800` + 41 箱 → 1× 箱间距 20 px，ETH3D（视差 1.2–35.5）只落 1 个箱中心，初始分类近乎无效。
+
+**解法：消融实验用 `MAX_DISP=320`。** 这不是我们发明的——**WAFT 论文自己的消融就是 `Dmax=320`**（原文："The maximum disparity is set to D_max=320"），且其消融评估集正是 ETH3D + Middlebury train split。320 下箱间距 8 px，ETH3D 覆盖约 4–5 个箱中心，畸变基本消除。终版提交时再回 800。
 
 ## 1. 为什么"框架决定指标"这个逻辑成立
 
@@ -31,11 +54,11 @@ inputs: 已核验论文数字（IGEV 2303.06615 / Selective-Stereo 2403.00486 / 
 | 框架 | canonical 训练数据 | 我们能否执行 | 后果 |
 |---|---|---|---|
 | RAFT-Stereo | SceneFlow | ✓ | 可执行，但太弱（5.3M），2026 已不作竞赛性 host |
-| **IGEV / Selective-IGEV** | **SceneFlow** | **✓（sceneflow 在盘）** | **可执行，且是 2026 论文的标准基线** |
-| **DEFOM** | **SceneFlow（200k）** | **✓** | 可执行，ViT 系，与我们的 DAv2 经验相近 |
+| **IGEV / Selective-IGEV** | SceneFlow | ✓ | 可执行，但**是 2023/2024 的方法，不能再当 base**（仅留作历史下限行） |
+| DEFOM（2025） | SceneFlow 200k | ✓ | 可执行，ViT 系；作备选之一 |
 | FoundationStereo | FSD 100 万对 | ✗ | 不可执行 |
 | MonSter++ | FTS 约 200 万对 | ✗ | 不可执行 |
-| **WAFT** | **SynLarge 12 数据集 / 330 万对 / 400k 步** | **✗** | **不可执行** |
+| **WAFT-Stereo（ECCV 2026）** | SynLarge 12 数据集 / 330 万对 / 400k 步 | 部分（8/12 集） | **选为 base**：2026 最新且已跑通；协议差异用三档报告结构处理（见 §0.3） |
 
 **因此：**
 
@@ -74,24 +97,24 @@ inputs: 已核验论文数字（IGEV 2303.06615 / Selective-Stereo 2403.00486 / 
 
 ---
 
-## 3. 三候选打分
+## 3. 候选打分（按"现代性"重新排序）
 
-| 维度 | Selective-IGEV | DEFOM ViT-S | WAFT（8 集） |
-|---|---|---|---|
-| 协议可执行（盘上数据） | ✓ SceneFlow | ✓ SceneFlow | ✗ 缺 5 集 |
-| 指标可直接并列文献 | ✓ 2026 大量论文 | ✓ 2025 CVPR | ✗ 无先例 |
-| 测量灵敏度（headroom） | 高（D1 5.65） | 高（D1 5.29） | 低（D1 3.3） |
-| 插入点清晰度 | ★★★ ConvGRU | ★★ 四模块（CCE/CFE/DI/SU） | ★★ delta_proj / mask |
-| 参数量 | 13.1M | 18.5M | 55M 可训 |
-| 单次实验成本 | 200k 步（待测，估 10–14 h 4×A100） | 200k 步（同上） | **40k 步 6.25 h（实测）** |
-| 2026 活跃度 | ★★★ | ★★ | ★★ |
-| 与现有资产连续性 | 低（新代码） | 中（RAFT 系） | **高** |
+| 维度 | **WAFT-Stereo (ECCV26)** | PromptStereo (CVPR26) | DEFOM (2025) | IGEV (2023) |
+|---|---|---|---|---|
+| 论文年代 | **2026 ECCV** | 2026 CVPR | 2025 CVPR | **2023** |
+| 代码/权重 | ✓ 官方 repo + HF 权重 | ✓ `Windsrain/PromptStereo`（43★） | ✓ | ✓ |
+| 本地已跑通 | **✓（v11–v14、两权重、6.25h/40k）** | ✗ 需重建 | ✗ | ✗ |
+| canonical 协议可执行 | 部分（8/12 集） | **✓ SceneFlow-only** | ✓ | ✓ |
+| 插入点 | delta_proj / mask / 箱 | PRU（替换 GRU） | CCE/CFE/DI/SU | ConvGRU |
+| 单次实验成本 | **40k 步 6.25 h（实测）** | 200k 步级 | 200k 步级 | 200k 步级 |
+| 2026 活跃度 | ★★★（182★，2026-12 更新） | ★★ | ★★ | ★（老） |
+| 与现有资产连续性 | **最高** | 低 | 中 | 低 |
 
-**唯一让 WAFT 领先的一列是"实验成本"和"连续性"。但这两个优势无法弥补"协议不可执行 + 数字不可比"。**
+**选 WAFT-Stereo**。唯一需要处理的是"canonical 协议只有 8/12 集"，用 §0.3 的三档结构解决，代价远小于换框架。
 
-**为什么不用 DEFOM 作主框架**：它的四个模块（CCE/CFE/DI/SU）耦合较紧，插入一个外来模块时难以归因；而 IGEV 的 ConvGRU 是单点、干净。DEFOM 保留为**备选**——如果后续模块必须依赖单目深度先验（M1 属此类），DEFOM 的整合度更高。
+**PromptStereo 作为备选**的适用条件：如果团队愿意付"重建 + 200k 步级实验成本"，它提供完全可执行的 SceneFlow-only 协议与 CVPR 2026 的最新架构（PRU 用单目解码器替换 GRU）。这是唯一"既现代又协议完整"的选项。
 
----
+**IGEV 降级**：只作为"历史下限行"，用来展示 2023→2026 的代差，不作 base、不作主对照。
 
 ## 4. 选定框架后，指标与评测标准自动确定
 

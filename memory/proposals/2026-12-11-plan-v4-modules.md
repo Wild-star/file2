@@ -1,5 +1,5 @@
 ---
-训练与验证的具体配置见 `proposals/2026-12-11-protocol-module-eval-v2.md`（定版）：八集 B8 + grad=0，主判据为 ETH3D BP-0.5/BP-1 与榜单，KITTI D1 只报告不判定。
+**框架**：base = WAFT-Stereo（ECCV 2026，即现有代码库）。配置见 `proposals/2026-12-11-protocol-module-eval-v2.md`；消融用 `MAX_DISP=320`（WAFT 论文自身的消融设置），终版提交回 800。报告按三档结构：内部单变量判定 / 榜单外部锚点 / 2026 方法作背景行。
 
 title: 模块级方案 v4 —— 四个结构模块 + 五档验证门禁
 type: proposal

@@ -12,7 +12,7 @@ inputs: 本地实测（ETH3D 5 景逐迭代精度、41 箱覆盖度）、memory/
 
 ## 0. 结论
 
-**基线 = B8**：八集（sceneflow / tartanair / crestereo / sintelstereo / vkitti2 / instereo2k / fallingthings / carlahighres），40k 步，LR 1e-4，batch 16，480×640，`mixlap_40`，`GRADIENT_LOSS_WEIGHT=0`，DAv2-S + LoRA(r8/α16)，41 箱线性，`MAX_DISP=800`。
+**基线 = B8（base 为 WAFT-Stereo，ECCV 2026）**：八集（sceneflow / tartanair / crestereo / sintelstereo / vkitti2 / instereo2k / fallingthings / carlahighres），40k 步，LR 1e-4，batch 16，480×640，`mixlap_40`，`GRADIENT_LOSS_WEIGHT=0`，DAv2-S + LoRA(r8/α16)，41 箱线性，`MAX_DISP=800`。
 
 **同时修订指标层级**：ETH3D 不再作为主判据（理由见第 2 节，本地实测），主判据改为 **Middlebury + KITTI 细分阈值 + WMG 稠密 GT 三组并用**。
 
@@ -89,6 +89,8 @@ SOLVER:
 ```
 
 与 v12 的唯一差异：`TRAIN` 加两集、`MUL` 补两项、`GRADIENT_LOSS_WEIGHT: 0`、`EVAL_THRESH` 增加 0.5 与 1.0 两档（为了在训练中就看见细阈值）。
+
+**消融用变体（`configs/SynLarge/DAv2S-4-b8-abl.yaml`）**：仅把 `MAX_DISP` 从 800 改为 **320**。依据：WAFT 论文自身的消融即 `Dmax=320`，且其消融评估集为 ETH3D + Middlebury train split。320 下 41 箱在 1× 的间距为 8 px，ETH3D（视差 1.2–35.5）覆盖约 4–5 个箱中心，消除 800 下的"仅 1 个箱中心"畸变。**终版提交时回 800。**
 
 ---
 
