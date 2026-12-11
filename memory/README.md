@@ -25,6 +25,7 @@ audience: agent
 | `proposals/2026-12-11-baseline-decision.md` | B8 基线与 S1 schema |
 | `proposals/2026-12-11-plan-v4-modules.md` | M1/M2/M3 设计 |
 | `proposals/2026-12-11-two-stage-protocol.md` | 先训后微调协议 |
+| `proposals/2026-12-11-module-directions-crossdomain.md` | **五个模块方向（跨域）**：A 可学习 warp 残差校正 / E 自适应步长 / C 点式边界细化 / B 序关系融合 / D token 动态计算 |
 | `proposals/2026-12-11-status-and-direction.md` | R2 终值与口径备忘 |
 | `research/2026-11-29-upsample-u-result.md` | U0–U2 已测，并入 M1/M2 验收 |
 | `research/2026-12-11-stereo-sota-2025-2026.md` | 2025–2026 分协议指标表 |
