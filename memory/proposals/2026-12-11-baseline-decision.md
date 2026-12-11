@@ -16,6 +16,8 @@ inputs: 本地实测（ETH3D 5 景逐迭代精度、41 箱覆盖度）、memory/
 
 **同时修订指标层级**：ETH3D 不再作为主判据（理由见第 2 节，本地实测），主判据改为 **Middlebury + KITTI 细分阈值 + WMG 稠密 GT 三组并用**。
 
+> **执行约束（2026-12-11 更正）**：所有训练与评估都在**远程服务器**上做，本机无法访问 KITTI / Middlebury / 集群权重。本机只能跑本地那两份副本（ETH3D 27 景、WMG 30 景）。因此本文档的定位是**可远程执行的规范**，不是"我来跑"。第 5 节与第 7 节给出的命令、输出格式、验收口径，目的是让远程执行方**不必回问**即可完成。
+
 ---
 
 ## 1. 基线为什么选 B8
@@ -163,27 +165,103 @@ MAX_DISP 800；41 箱；linear
 
 ---
 
-## 5. 立刻要做的零成本测量（不训练）
+## 5. 远程执行单（零训练，先出基线数字表）
 
-对 4 个已有权重跑同一套评估，建立基线数字——**新的主判据下我们一个数都没有**：
+### 5.1 为什么必须先做
 
-| 权重 | 状态 | 用途 |
+新的主判据（WMG 边界带 / KITTI 细阈值 / Middlebury）下，**我们一个基线数字都没有**。`memory/experiments.md` 里只有 KITTI D1/bad@3 两列。在这张表出现前，任何模块实验都是在没有刻度的尺子上量。
+
+### 5.2 E1 基线数字表
+
+**输入（4–5 个权重）**
+
+| tag | 路径（集群） | 备注 |
 |---|---|---|
-| `ckpts/official/SynLarge/DAv2S-4.pth` | 本地有 | 参考上界 |
-| `ckpts/SynLarge/DAv2S-4-gma-v11/42/step_040000.pth` | 本地有 | 历史对照 |
-| v12 | 集群 | 历史对照（六集） |
-| R1 / R2（若可分辨为无模块对照） | 集群 | 八集参考，可能直接当基线 |
+| `official` | `ckpts/official/SynLarge/DAv2S-4.pth` | 参考上界（12 集 / 400k） |
+| `v11` | `ckpts/SynLarge/DAv2S-4-gma-v11/42/step_040000.pth` | 历史对照 |
+| `v12` | `ckpts/SynLarge/DAv2S-4-ctrl-v12/42/step_040000.pth` | 历史对照（六集） |
+| `r1` / `r2` | 由执行方补 | **若为八集无模块，可能直接作基线** |
 
-评估内容（全部本地可跑或集群推理）：
-- KITTI 12/15 训练划分：D1、bad@1、bad@2、EPE（bg/fg/all）
-- Middlebury F/H/Q：BP-2、BP-4、RMSE
-- ETH3D 27 景：BP-0.5/1/2（作鲁棒性行）
-- WMG 留出 4 景：边界带 bad@1/3、平坦区 bad@3、候选选对率
-- **MDE**：同权重换 resize / 分块，重复 3 次取 2σ
+**评估集与区域**
 
-产出：一张"基线数字表"。**在这张表出现之前，任何模块实验都不该开始**——否则又是拿没有刻度的尺子量。
+| 数据集 | 划分 | 区域 | 指标 |
+|---|---|---|---|
+| KITTI 2015 | training（200 对） | bg / fg / all | D1、bad@1、bad@2、bad@3、EPE |
+| KITTI 2012 | training（194 对） | noc / all | Out-2、Out-3、EPE |
+| Middlebury | MiddEval3 **F / H / Q**（仅含 GT 的划分） | noc / all | BP-2、BP-4、RMSE |
+| ETH3D | training 27 景 | noc / all | BP-0.5、BP-1、BP-2、EPE |
+| WMGStereo | 留出 4 景（`10057d6a` / `1026e4c4` / `1094a001` / `10b352dc`） | 有效像素 | 边界带 bad@1/bad@3、平坦区 bad@3、EPE、**候选选对率** |
 
----
+**输出格式（写死，便于横向对齐）**
+
+`runs/eval/<tag>.json`：
+
+```json
+{
+  "tag": "v12",
+  "ckpt": "ckpts/SynLarge/DAv2S-4-ctrl-v12/42/step_040000.pth",
+  "config": "configs/SynLarge/DAv2S-4-ctrl-v12.yaml",
+  "iters": 3,
+  "datasets": {
+    "kitti2015_train": {
+      "n_valid": 0,
+      "all":  {"d1":0.0,"bad1":0.0,"bad2":0.0,"bad3":0.0,"epe":0.0},
+      "bg":   {"d1":0.0,"bad1":0.0,"bad2":0.0,"bad3":0.0,"epe":0.0},
+      "fg":   {"d1":0.0,"bad1":0.0,"bad2":0.0,"bad3":0.0,"epe":0.0}
+    },
+    "middlebury_F": {"n_valid":0,"noc":{...},"all":{...}},
+    "eth3d_train":  {"n_valid":0,"noc":{...},"all":{...}},
+    "wmg_heldout":  {"n_valid":0,"band_bad1":0.0,"band_bad3":0.0,"flat_bad3":0.0,"epe":0.0,"cand_hit_1px":0.0}
+  }
+}
+```
+
+**验收口径（执行方自检，不用回问）**
+1. 每个数据集必须报 `n_valid`，缺失即视为未完成。
+2. `v12` 的 `kitti2015_train.all.d1` 应落在 **3.34 ± 0.03**（与 `memory/experiments.md` 对齐），否则先查评估口径而不是继续。
+3. `official` 的 KITTI-15 all D1 应落在 **3.20 ± 0.03**、bad@3 **3.46 ± 0.03**。
+4. 不得使用 `GT < 192` 掩码（如代码中存在，需显式关闭并说明）。
+
+### 5.3 E2 噪声底（MDE）
+
+同一权重 `v12`，三种扰动各重复 1 次，共 3 次评估：
+- 输入 resize 0.9 / 1.0 / 1.1（推理时缩放）
+- 或分块 `inference(size=...)` 的两种块尺寸
+
+对 KITTI-15 all D1、ETH3D noc BP-1、WMG 边界带 bad@3 三个指标各取 2σ，写入同一 json 的 `"mde": {...}`。
+
+**这是后续所有"改善"的门槛；没有它，结论只能写"未检测到"。**
+
+### 5.4 E3 训练 B8（仅在 E1/E2 完成后）
+
+```bash
+# 配置见 §1.4；四卡
+python main.py --num-gpus 4 --config-file configs/SynLarge/DAv2S-4-b8.yaml --seed 42
+```
+- `CHECKPOINT_PERIOD: 10000` 已保留 1/2/3/4 万步，**不要只留终值**。
+- 1 万步即回传一次 json（同 E1 格式），用于判 V0-3（门控/启用）与"早停是否更好"。
+
+### 5.5 回传方式
+
+执行方把 `runs/eval/*.json` 的汇总填成下表，追加到 `memory/experiments.md`：
+
+| tag | KITTI15 D1 all | KITTI15 bad@2 all | ETH3D BP-1 noc | Midd-H BP-2 noc | WMG band bad@3 | WMG flat bad@3 | cand_hit_1px | 备注 |
+|---|---|---|---|---|---|---|---|---|
+| official | | | | | | | | 参考上界 |
+| v12 | | | | | | | | 历史对照 |
+| r1 / r2 | | | | | | | | 待确认 |
+| B8 | | | | | | | | **新基线** |
+
+### 5.6 本机已跑过的、需要远程复核的项
+
+以下是我在本机那两份副本上测的，**结论方向可信，但数值需在集群用完整数据复核**：
+
+| 项 | 本机结论 | 复核要点 |
+|---|---|---|
+| 41 箱覆盖 | ETH3D 仅落 1 个箱中心（间距 20 px） | 与数据无关，纯 config 计算，无需复核 |
+| ETH3D 逐迭代 | init bad@1 95–99.9%，iter1 后饱和，5 景中 2 景 iter3 变差 | 用完整 27 景 + 全分辨率复核 |
+| 边界带占比 | 2.0–2.6% 像素占 45–54% bad@3 | 用集群完整 WMG 复核；本机只有 30 景 / 595 帧 |
+| 候选选对率 61.4% | 仅 4 景中心裁剪 | 用留出 4 景全图复核 |
 
 ## 6. 待确认
 
