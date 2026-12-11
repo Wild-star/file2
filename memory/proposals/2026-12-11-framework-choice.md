@@ -12,9 +12,13 @@ inputs: 已核验论文数字（IGEV 2303.06615 / Selective-Stereo 2403.00486 / 
 
 ## 0. 结论
 
-**主框架：Selective-IGEV（IGEV 系）。**
+**主框架：IGEV（plain ConvGRU 版）。**
+**对照行：Selective-IGEV**（作为"已发表的同族模块"参照，不作 base）。
 **备选：DEFOM-Stereo（ViT-S）。**
 **WAFT 降为"迁移验证目标"，不再作为主框架。**
+
+> **host 细则（2026-12-11 追加）**：代码库用 Selective-Stereo 仓库（它同时维护 IGEV 与 RAFT 两条线），但**模型主体取其 IGEV 版、不启用 SRU**。Selective-IGEV 的 SRU+CSA 作为一条**参照行**保留在表里，用来证明"我们的模块增益 ≥ 一个已发表的同族模块增益"。
+> **理由**：①plain IGEV 的 ConvGRU 是单点插入，我们的 M1/M2/M3 与 SRU 正交，不需要它的多频机制；②若以 Selective-IGEV 为 base，任何增益都会与 SRU 产生交互，归因不清；③Selective-Stereo 已经占住了"多频隐藏态"这一格，见 §5 对 M4 的处理。
 
 理由一句话：**只有 IGEV 系与 DEFOM 的 canonical 训练协议（SceneFlow-only）我们能在盘上完整执行；WAFT 的 canonical 协议是 SynLarge 12 数据集 400k 步，我们执行不了，因此我们的数字永远无法与它的论文表并列。**
 
@@ -137,9 +141,11 @@ inputs: 已核验论文数字（IGEV 2303.06615 / Selective-Stereo 2403.00486 / 
 | **M1 序关系融合** | 迭代 GRU 的输入拼接处（`corr`/`warp` 之外，加 2 个通道：序关系对齐图 + 不一致图） | 与 WAFT 的 `delta_proj` 同构 |
 | **M2 边界侧别离散选择** | 迭代输出的最后一步之后、`context_upsample` 之前或之后；候选集来自低分辨率 disp 的 3×3 | 与 WAFT 的 `disp_up` 之后同构；IGEV 的 `context_upsample` 已是引导式上采样，插在其后更自然 |
 | **M3 多范围候选** | 相关体/几何体的采样范围（IGEV 的 `corr_radius` 与 `n_gru_iters` 附近） | 与 WAFT 的 41 箱同构 |
-| **M4 SRU 多频隐藏态** | **直接替换 ConvGRU**（Selective-Stereo 的 SRU 就是这么做的） | 完全一致 |
+| ~~M4 SRU 多频隐藏态~~ | **撤掉** | Selective-Stereo（`2403.00486`）已经用 SRU+CSA 占住这一格；在 IGEV 上重做就是复现它，在 Selective-IGEV 上叠加则增益与它不可分。**改为把 Selective-IGEV 作为参照行** |
 
-**关键收益**：M4 在 IGEV 上是"替换一个模块"（有 Selective-Stereo 现成对照），而在 WAFT 上要改 ViT 的 `final_mlp` 拼接（无对照）。**新框架让每个模块都能找到一个已发表的对标版本。**
+**关键结论（修正）**：M4 撤掉。**Selective-Stereo 已经把"替换 ConvGRU 为多频门控单元"这一格占住**，我们再做一个 SRU 变体，要么是复现、要么增益与它不可分。保留 Selective-IGEV 作为**参照行**——如果我们的模块增益小于它，说明方向不如一个已发表的同族模块，那就该如实记录。
+
+剩下的 M1/M2/M3 都与 SRU 正交，可以干净地加在 plain IGEV 上，单变量成立。
 
 ---
 
