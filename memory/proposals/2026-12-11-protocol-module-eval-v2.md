@@ -1,8 +1,8 @@
 ---
-title: 模块级训练与验证协议 v2（按实际数据资产重写）
+title: 模块级训练与验证协议 v2（定版）
 type: protocol
 updated: 2026-12-11
-status: active
+status: final
 author: designer
 audience: agent
 supersedes: proposals/2026-12-11-protocol-module-eval.md 的数据清单部分
@@ -18,7 +18,9 @@ applies_to: proposals/2026-12-11-plan-v4-modules.md 的 M1–M4
 | "需新增下载约 4.5 GB（KITTI + Middlebury + Booster）" | **KITTI 2012/2015 训练划分、ETH3D（27 景 + GT + testing）、Middlebury（MiddEval3 F/H/Q + GT、2014、2021）都已在盘** | **零新增下载**；协议可以立刻跑 |
 | "训练只有 v12 六集" | 还有 **R1 / R2 八集**（在前六集基础上加 `fallingthings`、`carlahighres`） | 基线可能不是 v12，而是 R1/R2；"覆盖假设"可能已被 R1/R2 部分回答 |
 
-**唯一疑似缺口**：**Booster 未出现在你列的清单里**。而 `2505.14414` 的主战场就是 Booster（透明/镜面），M1 的文献数字（EPE 4.18→2.26）全部来自它。这一点必须确认。
+**唯一缺口**：Booster 不在清单里。按"暂不可用"处理（见 §5.3），M1 与文献的对齐范围相应缩小。
+
+**三个榜单（ETH3D testing / Middlebury / KITTI testing）均已确认可提交**——这是本协议能够留在现有代码上、不必搬去 IGEV 的前提。
 
 ---
 
@@ -132,15 +134,46 @@ R1/R2 已经是 8 集，比 v12 的 6 集更接近学术配方。如果 R1/R2 �
 
 ---
 
-## 5. 待确认（这三项决定协议能否定版）
+## 5. 决策记录（已定，不再讨论）
 
-| # | 问题 | 为什么阻塞 |
+### 5.1 训练配置：**八集（B8）+ grad=0，40k 步**
+
+| 项 | 决定 | 理由 |
 |---|---|---|
-| 1 | **R1、R2 分别是什么配置？差在哪？KITTI-15 D1 / ETH3D BP-1 是多少？** | 决定模块基线用 B6 还是 B8；若 R1/R2 已显著优于 v12，"覆盖假设"就已有答案，不必再跑 |
-| 2 | **Booster 有没有？** | M1 的文献数字（Booster EPE 4.18→2.26）全在这个集上；没有它，M1 无法与 2505.14414 对齐，只能退到 Midd/ETH3D |
-| 3 | ETH3D testing / Middlebury / KITTI testing 能否实际提交（网络、账号）？ | 决定第 3 层外部锚点是否可行；若不能提交，就只能报训练划分，可比性下降一档 |
+| 训练集 | 八集：sceneflow / tartanair / crestereo / sintelstereo / vkitti2 / instereo2k / **fallingthings** / **carlahighres** | 盘上可用的最大覆盖；八集比六集更接近文献配方，基线更可信 |
+| `GRADIENT_LOSS_WEIGHT` | **0** | 当前默认 0.5 且所有 configs 未设置，对边界带是无差别压制；M1/M2 都需要边界带保留梯度 |
+| 步数 / LR / batch / 裁剪 | 40k / 1e-4 / 16 / 480×640 | 与 v12 一致，保证单变量 |
 
----
+**基线复用规则**：
+- 若 **R1 或 R2 本身就是"八集 + 无新模块"**，直接复用其权重，只补一次 `grad=0`（≈6 h）；
+- 若 R1/R2 都带模块，则新跑一次 `B8`（八集 + grad=0，≈6 h）。
+- 旧 v12（六集，3.34/3.60）与 R1/R2 的既有结果**只作历史对照**，不参与模块判定。
+
+### 5.2 主判据改为 **BP-0.5 / BP-1**，KITTI D1 降级
+
+这是本次最重要的调整。
+
+| 判据层级 | 指标 | 为什么 |
+|---|---|---|
+| **主（内部快迭代）** | ETH3D 27 景 **BP-0.5、BP-1**（noc/all） | 0.5 px 阈值是亚像素级，对边界/精度类模块敏感；D1 的 3 px 阈值会把效应吃掉 |
+| **主（外部锚点）** | **ETH3D testing 的 BP-0.5**（榜单） | 与 WAFT-Stereo（DAv2L：0.97 all / 0.89 noc）、FoundationStereo、MonSter++ **同榜**；且由服务器计算，无需本地 GT |
+| 辅 | Middlebury F/H/Q 的 BP-2/BP-4 + RMSE | 三档分辨率直接反映"1/2 分辨率 + 上采样"的效应 |
+| 辅 | KITTI 12/15 的 D1 / Out-x | **只报告，不用于判定**。稀疏 GT + 200 张图 + 3 px 阈值，分辨不出 0.1 点 |
+| 机制 | WMG 留出 4 景：边界带 bad@3、平坦区 bad@3、候选选对率 | 稠密 GT，唯一能算边界带贡献的地方 |
+
+**一句话**：以后说"模块有效"，指的是 **ETH3D BP-0.5 或 BP-1 改善 ≥2×MDE**，而不是 KITTI D1 掉了 0.05。
+
+### 5.3 Booster 按"暂不可用"处理
+
+- M1 与 `2505.14414` 的对齐范围**缩小为它表格里的 Midd-H / ETH3D / KITTI 三列**，放弃 Booster 的 Trans/NonTrans 拆列。
+- 若后续 Booster 到位，作为**补充验证**加入，不改变主判据。
+- 这意味着 M1 的预期收益要对齐"非 Booster"的量级（该论文在 Booster 上收益最大，Midd/ETH3D 上的相对增益较小），**不能直接引用 4.18→2.26 作为 Midd/ETH3D 的预期**。
+
+### 5.4 提交时机
+
+- **只在模块通过 V2 后提交一次**，不逐 checkpoint 提交。
+- 每次提交记录：提交日期、权重 hash、训练配置名（B8+M1 等）、榜单返回的全部指标。
+- 目的：避免滥提交，且保证每个榜单数字都能追溯到唯一一个权重。
 
 ## 6. 防"无意义验证"的四条硬规则（不变）
 
