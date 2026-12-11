@@ -21,6 +21,7 @@ audience: agent
 | `research/2026-12-11-stereo-sota-2025-2026.md` | 2025–2026 现状与分协议指标表（2027 年 arXiv 为零） |
 | `proposals/2026-12-11-plan-v4-modules.md` | **当前主线**：M1 序关系融合 / M2 边界侧别离散选择 / M3 多范围候选 / M4 SRU；含五档验证门禁 |
 | `proposals/2026-12-11-protocol-module-eval-v2.md` | **训练与验证协议 v2（当前有效）**：按实际数据资产重写，零新增下载，三层评估含榜单锚点 |
+| `proposals/2026-12-11-baseline-decision.md` | **基线选定**：B8（八集+grad=0）；含 ETH3D 不可作主判据的实测证据与指标层级修订 |
 | `proposals/2026-12-11-protocol-module-eval.md` | 协议 v1，数据清单部分已被 v2 取代 |
 | `proposals/2026-12-11-plan-v3-core-bet.md` | 主线已作废（非模块级）；仅保留骨干成本核算与数据侧旁证 |
 
