@@ -92,6 +92,32 @@ def build_optimizer(model, cfg):
     return optimizer
 
 
+def build_distill_teacher(cfg):
+    """冻结官方 DAv2 教师，缝合关闭。不进 DDP，不进优化器。"""
+    distill_cfg = getattr(cfg.WAFT, "DISTILL", None)
+    if distill_cfg is None or not bool(getattr(distill_cfg, "ENABLED", False)):
+        return None
+    ckpt_path = str(getattr(distill_cfg, "TEACHER_CKPT", "") or "")
+    if not ckpt_path:
+        raise ValueError("WAFT.DISTILL.TEACHER_CKPT is empty")
+    tcfg = cfg.clone()
+    tcfg.defrost()
+    tcfg.WAFT.STITCH.ENABLED = False
+    tcfg.WAFT.FEATURE_ENCODER.TYPE = "dav2"
+    tcfg.WAFT.DISTILL.ENABLED = False
+    tcfg.WAFT.GMA = False
+    tcfg.WAFT.SCALE_FIELD = False
+    tcfg.freeze()
+    teacher = WAFT(tcfg)
+    checkpoint = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    weights = checkpoint["model"] if isinstance(checkpoint, dict) and "model" in checkpoint else checkpoint
+    teacher.load_state_dict(weights, strict=False)
+    teacher.eval()
+    for p in teacher.parameters():
+        p.requires_grad = False
+    return teacher
+
+
 def _sync_stop(stop):
     """True on every rank when any rank asks to stop, so DDP does not hang."""
     if not (dist.is_available() and dist.is_initialized()):
@@ -226,6 +252,15 @@ def main(args):
     logger.info("params total=%d trainable=%d" % (num_params, num_train))
     optimizer = build_optimizer(model_without_ddp, cfg)
     criterion = build_criterion(cfg)
+    teacher = build_distill_teacher(cfg)
+    if teacher is not None:
+        teacher = teacher.to(torch.device("cuda"))
+        if comm.is_main_process():
+            logger = logging.getLogger("waft")
+            logger.info("distill teacher=%s weight=%s" % (
+                str(cfg.WAFT.DISTILL.TEACHER_CKPT),
+                str(cfg.WAFT.DISTILL.WEIGHT),
+            ))
 
     # resume checkpoints
     start_epoch = 0
@@ -236,6 +271,11 @@ def main(args):
         logger.info('Load checkpoint: %s' % resume)
         checkpoint = torch.load(resume, map_location='cpu', weights_only=False)
         weights = checkpoint['model'] if 'model' in checkpoint else checkpoint
+        if cfg.WAFT.FEATURE_ENCODER.TYPE == "dav3":
+            weights = {
+                k: v for k, v in weights.items()
+                if not (k.startswith("encoder.backbone") or ".encoder.backbone" in k or k.startswith("encoder.encoder") or ".encoder.encoder" in k)
+            }
         model_without_ddp.load_state_dict(weights, strict=False)
         if 'optimizer' in checkpoint and 'step' in checkpoint and 'epoch' in checkpoint and not no_resume_optimizer:
             logger.info('Load optimizer')
@@ -296,6 +336,10 @@ def main(args):
             # use bf16 for mix-precision training
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=cfg.SOLVER.MIX_PRECISION):
                 result_dict = model(sample)
+                if teacher is not None:
+                    with torch.no_grad():
+                        teacher_out = teacher(sample)
+                    result_dict["teacher_disp"] = teacher_out["disp_pred"].detach()
                 loss_dict, metrics = criterion(result_dict, sample, log=True)
                 weight_dict = criterion.weight_dict
                 losses = sum(loss_dict[k] * weight_dict[k] for k in loss_dict.keys() if k in weight_dict)

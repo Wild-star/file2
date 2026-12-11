@@ -1,0 +1,49 @@
+# DA3-SMALL 编码器 + 缝合规格里的主体模块。
+# 有：细节主干、亲和性引导 mask、末次 3×3 选择。
+# 没有：单目双向融合、选择性迭代融合、蒸馏、边缘损失。
+# 左右图分开编码。下游头从官方立体权重接上，编码器不接那份权重。
+# 数据是本地 8 集。Things EPE 停机线放宽到 8，避免换编码器的前一万步被误杀。
+ALGORITHM: "waft"
+WAFT:
+  MAX_DISP: 800
+  LOSS: ['mixlap_40']
+  BIN_SPACING: "linear"
+  GMA: False
+  STITCH:
+    ENABLED: True
+  FEATURE_ENCODER:
+    TYPE: "dav3"
+    ARCH: "vits"
+    LORA_RANK: 8
+    LORA_ALPHA: 16
+    CKPT: "ckpts/da3/model.safetensors"
+  ITERATIVE_MODULE:
+    TASK: ['delta', 'delta', 'delta']
+    DELTA_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+    PROP_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+DATASETS:
+  TRAIN: ("sceneflow", "tartanair", "crestereo", "sintelstereo", "vkitti2", "instereo2k", "fallingthings", "carlahighres")
+  MUL: (1, 1, 1, 1, 1, 1, 1, 1)
+  CROP_SIZE: [480, 640]
+  TEST: ("things", "kitti_2015_training_all")
+TEST:
+  EVAL_PERIOD: 10000
+  EVAL_AT_START: False
+  KILL_IF_EPE_ABOVE: 8.0
+  EVAL_THRESH: (['1.0', '3.0'], ['3.0'])
+  EVAL_MAX_DISP: [null, null]
+  EVAL_ONLY_VALID: (True, True)
+SOLVER:
+  MIX_PRECISION: True
+  NO_RESUME_OPTIMIZER: True
+  IMS_PER_BATCH: 16
+  MAX_ITER: 40000
+  CHECKPOINT_PERIOD: 10000
+  BASE_LR: 0.0001
+  RESUME: "ckpts/official/SynLarge/DAv2S-4.pth"

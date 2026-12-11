@@ -20,6 +20,7 @@ from model.log_binomial import ConditionalLogBinomial
 from model.ordinal_bins import OrdinalBinMix
 from model.gma import GlobalMotionAggregation
 from model.scale_field import ScaleField
+from model.stitch import AffinityMask, DetailStem, SnapSelect
 
 def freeze_module(module):
     for p in module.parameters():
@@ -86,6 +87,11 @@ class WAFT(nn.Module):
         self.delta_disp_head = Mlp(self.hidden_dim, self.hidden_dim, 1, use_conv=True)
         self.prop_mask_head = Mlp(self.hidden_dim, self.hidden_dim, 4*9, use_conv=True)
         self.prop_bins_head = Mlp(self.hidden_dim, self.hidden_dim, self.n_bins, use_conv=True)
+        self.use_stitch = bool(getattr(getattr(cfg.WAFT, "STITCH", None), "ENABLED", False))
+        if self.use_stitch:
+            self.detail_stem = DetailStem()
+            self.affinity_mask = AffinityMask(net_ch=self.hidden_dim)
+            self.snap = SnapSelect()
 
         # ------------------------------------------------------------------ #
         # FusionWarp 融合模块（可消融，默认关闭 → 等价原版）
@@ -220,6 +226,9 @@ class WAFT(nn.Module):
         image2 = padder.pad(image2)
 
         fmap1, fmap2, net, depth = self.encoder(torch.stack([image1, image2], dim=1))
+        s1 = s2 = None
+        if self.use_stitch:
+            s1, s2 = self.detail_stem(image1)
         n, _, h, w = fmap1.shape
 
         # ---- 匹配分支（方向3）：从原始图像提匹配友好特征（1/4 分辨率）----
@@ -321,11 +330,18 @@ class WAFT(nn.Module):
             info = self.delta_dist_head(net)
             delta_disp = self.delta_disp_head(net)
             mask = .25 * self.delta_mask_head(net)
+            if self.use_stitch:
+                mask = mask + self.affinity_mask(net, s1, s2)
             disp = disp + delta_disp
             if self.scale_field is not None and rel_depth is not None:
                 disp = disp + self.scale_field(net, rel_depth, disp)
             disp_up = self.convex_upsample(disp * 2, mask)
             info_up = self.convex_upsample(info, mask)
+            if self.use_stitch and itr == self.iters - 1:
+                disp_up, edge, gain = self.snap(disp_up, s1, image1, image2, info_up)
+                if self.training:
+                    output['snap_edge'] = edge
+                    output['snap_gain'] = gain.detach().mean()
             delta_disp_preds.append(disp_up)
             delta_info_preds.append(info_up)
 

@@ -1,0 +1,49 @@
+# 从零全量训练。不加载官方立体权重 DAv2S-4.pth。
+# DA3-SMALL 用它自己的预训练权重。迭代器是 ImageNet 初始化。
+# 头和缝合模块随机或零初始化。
+# 官方从零配方是 40 万步、5e-4、batch 32。
+# 4×40GB 上 batch 32 会撑满显存，所以 batch 16，学习率按比例改为 2.5e-4。
+# 数据是本地 8 集，不是官方 12 集。缺 fsd、unrealstereo4k、wmgstereo、spring、tartanground。
+# 不用 KITTI 标签训练。
+ALGORITHM: "waft"
+WAFT:
+  MAX_DISP: 800
+  LOSS: ['mixlap_40']
+  BIN_SPACING: "linear"
+  GMA: False
+  STITCH:
+    ENABLED: True
+  FEATURE_ENCODER:
+    TYPE: "dav3"
+    ARCH: "vits"
+    LORA_RANK: 8
+    LORA_ALPHA: 16
+    CKPT: "ckpts/da3/model.safetensors"
+  ITERATIVE_MODULE:
+    TASK: ['delta', 'delta', 'delta']
+    DELTA_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+    PROP_ITER:
+      TYPE: "vit"
+      ARCH: "vits"
+      PATCH_SIZE: 8
+DATASETS:
+  TRAIN: ("sceneflow", "tartanair", "crestereo", "sintelstereo", "vkitti2", "instereo2k", "fallingthings", "carlahighres")
+  MUL: (1, 1, 1, 1, 1, 1, 1, 1)
+  CROP_SIZE: [480, 640]
+  TEST: ("things", "kitti_2015_training_all")
+TEST:
+  EVAL_PERIOD: 10000
+  EVAL_AT_START: False
+  EVAL_THRESH: (['1.0', '3.0'], ['3.0'])
+  EVAL_MAX_DISP: [null, null]
+  EVAL_ONLY_VALID: (True, True)
+SOLVER:
+  MIX_PRECISION: True
+  NO_RESUME_OPTIMIZER: True
+  IMS_PER_BATCH: 16
+  MAX_ITER: 400000
+  CHECKPOINT_PERIOD: 10000
+  BASE_LR: 0.00025

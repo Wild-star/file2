@@ -4,6 +4,32 @@ from torch import nn
 from torch.nn import functional as F
 from einops import rearrange, repeat
 
+def distill_loss(output, target, invalid_only=False):
+    """拉向冻结教师的视差。教师预测在 output['teacher_disp']。"""
+    pred = output["disp_pred"]
+    teacher = output.get("teacher_disp")
+    if teacher is None:
+        return pred.sum() * 0.0
+    if teacher.dim() == 4:
+        teacher = teacher.squeeze(1)
+    if pred.dim() == 4:
+        pred = pred.squeeze(1)
+    teacher = teacher.to(device=pred.device, dtype=pred.dtype)
+    if teacher.shape[-2:] != pred.shape[-2:]:
+        teacher = F.interpolate(
+            teacher.unsqueeze(1), size=pred.shape[-2:], mode="bilinear", align_corners=True
+        ).squeeze(1)
+    diff = (pred - teacher.detach()).abs()
+    valid = (target["valid"] >= 0.5).to(device=pred.device)
+    if valid.shape[-2:] != pred.shape[-2:]:
+        valid = F.interpolate(valid.float().unsqueeze(1), size=pred.shape[-2:], mode="nearest").squeeze(1) > 0.5
+    mask = ~valid if invalid_only else torch.ones_like(valid)
+    mask = mask & torch.isfinite(diff) & torch.isfinite(teacher)
+    if mask.sum() == 0:
+        return pred.sum() * 0.0
+    return diff[mask].mean()
+
+
 def mixlap_loss(output, target, loss_gamma=0.9, max_disp=192):
     disp_gt = target['disp']
     valid = target['valid']
@@ -87,6 +113,11 @@ class WAFTCriterion(nn.Module):
             self.weight_dict.update({'grad': self.grad_weight})
         # 升级1：DPI 辅助监督（仅 use_dpi 时 loss_dict 里有 'dpi'）
         self.weight_dict.update({'dpi': 1.0})
+        distill_cfg = getattr(cfg.WAFT, "DISTILL", None)
+        self.distill_weight = float(getattr(distill_cfg, "WEIGHT", 0.0) or 0.0) if distill_cfg is not None else 0.0
+        self.distill_invalid_only = bool(getattr(distill_cfg, "INVALID_ONLY", False)) if distill_cfg is not None else False
+        if distill_cfg is not None and bool(getattr(distill_cfg, "ENABLED", False)) and self.distill_weight > 0:
+            self.weight_dict.update({"distill": self.distill_weight})
         
     def forward(self, outputs, targets, log):
         loss_dict = {}
@@ -117,6 +148,14 @@ class WAFTCriterion(nn.Module):
                 loss = dpi_epe[valid].mean()
                 loss_dict.update({'dpi': loss})
                 metrics.update({'dpi': loss.item()})
+            if "distill" in self.weight_dict:
+                loss = distill_loss(
+                    outputs,
+                    targets,
+                    invalid_only=self.distill_invalid_only,
+                )
+                loss_dict.update({"distill": loss})
+                metrics.update({"distill": loss.item()})
         elif 'wprob' in self.cfg.WAFT.LOSS[0]:
             n_bins = (int)(self.cfg.WAFT.LOSS[0].split('_')[-1]) + 1
             tasks = self.cfg.WAFT.ITERATIVE_MODULE.TASK
