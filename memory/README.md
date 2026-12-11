@@ -25,6 +25,7 @@ audience: agent
 | `proposals/2026-12-11-plan-v4-modules.md` | **当前主线**：M1 序关系融合 / M2 边界侧别离散选择 / M3 多范围候选 / M4 SRU；含五档验证门禁 |
 | `proposals/2026-12-11-protocol-module-eval-v2.md` | **训练与验证协议 v2（当前有效）**：按实际数据资产重写，零新增下载，三层评估含榜单锚点 |
 | `proposals/2026-12-11-base-architecture-choice.md` | **基座定案**：WAFT-Stereo（ECCV 2026）。论证依据是"未占用表面积"，不依赖成本 |
+| `proposals/2026-12-11-two-stage-protocol.md` | **执行协议定案**：WAFT 架构 + 通用系评估/微调 + 先训后微调；唯一偏离是预训练数据 |
 | `proposals/2026-12-11-framework-choice.md` | 框架选型过程记录（含两次修正：IGEV → 回 WAFT） |
 | `proposals/2026-12-11-baseline-decision.md` | **基线选定**：B8（八集+grad=0）；含 ETH3D 不可作主判据的实测证据与指标层级修订 |
 | `proposals/2026-12-11-protocol-module-eval.md` | 协议 v1，数据清单部分已被 v2 取代 |
