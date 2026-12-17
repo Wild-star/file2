@@ -8,6 +8,8 @@ from timm.layers import Mlp
 from model.iterative import fetch_iterative_module
 from model.encoder import fetch_feature_encoder
 from model.utils import Padder, disp_warp, gaussian_weights
+from model.modules.ordinal_fusion import m1_channels
+from model.modules.discrete_select import DiscreteSelect
 
 
 class WAFT(nn.Module):
@@ -24,15 +26,30 @@ class WAFT(nn.Module):
         self.task = cfg.WAFT.ITERATIVE_MODULE.TASK
         self.iters = len(self.task)
         self.n_bins = int(cfg.WAFT.LOSS[0].split('_')[-1]) + 1
+        mod = getattr(cfg.WAFT, "MODULE", None)
+        self.use_m1 = bool(mod is not None and getattr(mod, "M1", False))
+        self.use_m2 = bool(mod is not None and getattr(mod, "M2", False))
+        self.use_m3 = bool(mod is not None and getattr(mod, "M3", False))
+        n_on = int(self.use_m1) + int(self.use_m2) + int(self.use_m3)
+        if n_on > 1:
+            raise ValueError("MODULE: only one of M1/M2/M3 may be on")
+        if self.use_m3:
+            raise NotImplementedError("M3 is S6: implement after a passing module")
+        self.m1_window = int(getattr(mod, "M1_WINDOW", 8) if mod is not None else 8)
+        self.m2_edge_tau = float(getattr(mod, "M2_EDGE_TAU", 1.0) if mod is not None else 1.0)
+        self.m2_select = DiscreteSelect(k=int(getattr(mod, "M2_K", 9) if mod is not None else 9)) if self.use_m2 else None
         self.encoder, self.enc_dim, self.factor = fetch_feature_encoder(
-            cfg.WAFT.FEATURE_ENCODER
+            cfg.WAFT.FEATURE_ENCODER, return_depth=self.use_m1
         )
         self.hidden_dim = self.enc_dim
         self.prop_decoder = fetch_iterative_module(cfg.WAFT.ITERATIVE_MODULE.PROP_ITER, input_dim=self.hidden_dim)
         self.prop_proj = Mlp(self.enc_dim * 2, self.hidden_dim, self.hidden_dim, use_conv=True)
         self.delta_decoder = fetch_iterative_module(cfg.WAFT.ITERATIVE_MODULE.DELTA_ITER, input_dim=self.hidden_dim)
-        # M1：这里的输入通道 +2 后零初始化新列
-        self.delta_proj = Mlp(self.enc_dim * 2 + self.hidden_dim + 1, self.hidden_dim, self.hidden_dim, use_conv=True)
+        delta_in = self.enc_dim * 2 + self.hidden_dim + 1 + (2 if self.use_m1 else 0)
+        self.delta_proj = Mlp(delta_in, self.hidden_dim, self.hidden_dim, use_conv=True)
+        if self.use_m1:
+            with torch.no_grad():
+                self.delta_proj.fc1.weight[:, -2:].zero_()
 
         self.max_disp = cfg.WAFT.MAX_DISP
         self.bin_spacing = str(getattr(cfg.WAFT, "BIN_SPACING", "linear")).lower()
@@ -40,8 +57,24 @@ class WAFT(nn.Module):
         self.delta_dist_head = Mlp(self.hidden_dim, self.hidden_dim, 4, use_conv=True)
         self.delta_disp_head = Mlp(self.hidden_dim, self.hidden_dim, 1, use_conv=True)
         self.prop_mask_head = Mlp(self.hidden_dim, self.hidden_dim, 4 * 9, use_conv=True)
-        # M3：细集输出层零初始化
+        # M3：细集输出层零初始化（S6）
         self.prop_bins_head = Mlp(self.hidden_dim, self.hidden_dim, self.n_bins, use_conv=True)
+
+    def load_state_dict(self, state_dict, strict=True):
+        if self.use_m1:
+            key = "delta_proj.fc1.weight"
+            src = state_dict.get(key)
+            dst = self.delta_proj.fc1.weight
+            if src is not None and src.shape != dst.shape and src.shape[1] + 2 == dst.shape[1]:
+                state_dict = dict(state_dict)
+                w = dst.detach().clone()
+                w[:, :src.shape[1]] = src.to(device=w.device, dtype=w.dtype)
+                w[:, src.shape[1]:] = 0
+                state_dict[key] = w
+            strict = False
+        if self.use_m2:
+            strict = False
+        return super().load_state_dict(state_dict, strict=strict)
 
     def normalize_image(self, img):
         tf = torchvision.transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225], inplace=False)
@@ -69,7 +102,12 @@ class WAFT(nn.Module):
         image1 = padder.pad(image1)
         image2 = padder.pad(image2)
 
-        fmap1, fmap2, net = self.encoder(torch.stack([image1, image2], dim=1))
+        enc_out = self.encoder(torch.stack([image1, image2], dim=1))
+        if self.use_m1:
+            fmap1, fmap2, net, mono_depth = enc_out
+        else:
+            fmap1, fmap2, net = enc_out
+            mono_depth = None
 
         idx_bins_2x = self._bin_centers(self.max_disp / 2, fmap1.device, fmap1.dtype).view(1, self.n_bins, 1, 1)
         idx_bins_1x = self._bin_centers(self.max_disp / 1, fmap1.device, fmap1.dtype).view(1, self.n_bins, 1, 1)
@@ -93,7 +131,12 @@ class WAFT(nn.Module):
         for itr in range(self.iters):
             disp = disp.detach()
             warped_fmap2 = disp_warp(fmap2, disp, padding_mode='zeros')
-            net = self.delta_proj(torch.cat([fmap1, warped_fmap2, net, disp], dim=1))
+            delta_in = [fmap1, warped_fmap2, net, disp]
+            if self.use_m1:
+                rhat, inconsist, agree = m1_channels(mono_depth, disp, k=self.m1_window)
+                delta_in.extend([rhat, inconsist])
+                output['m1_ordinal_agree'] = agree.mean()
+            net = self.delta_proj(torch.cat(delta_in, dim=1))
             net = self.delta_decoder(net)
             info = self.delta_dist_head(net)
             delta_disp = self.delta_disp_head(net)
@@ -101,12 +144,22 @@ class WAFT(nn.Module):
             disp = disp + delta_disp
             disp_up = self.convex_upsample(disp * 2, mask)
             info_up = self.convex_upsample(info, mask)
-            # M2：disp_up 之后做边界侧别离散选择
+            if self.use_m2:
+                disp_up, m2_logits, m2_cands, m2_gate, m2_conf = self.m2_select(
+                    disp_up, disp * 2, tau=self.m2_edge_tau
+                )
+                output["m2_logits"] = m2_logits
+                output["m2_cands"] = m2_cands
+                output["m2_gate"] = m2_gate.mean()
+                output["m2_conf"] = m2_conf.mean()
             delta_disp_preds.append(disp_up)
             delta_info_preds.append(info_up)
 
         output['delta_disp_preds'] = [padder.unpad(d) for d in delta_disp_preds]
         output['delta_info_preds'] = [padder.unpad(i) for i in delta_info_preds]
+        if self.use_m2 and "m2_logits" in output:
+            output["m2_logits"] = padder.unpad(output["m2_logits"])
+            output["m2_cands"] = padder.unpad(output["m2_cands"])
         if self.iters > 0:
             output['disp_pred'] = output['delta_disp_preds'][-1].squeeze(1)
         else:

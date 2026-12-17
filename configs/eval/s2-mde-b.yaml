@@ -1,0 +1,24 @@
+# S2 MDE 切片 B：换分块 384×512。同权重。WMG 缺则只出 KITTI D1 与 ETH3D BP-1 的 σ。
+ALGORITHM: "waft"
+WAFT:
+  MAX_DISP: 320
+  LOSS: ['mixlap_40']
+  FEATURE_ENCODER:
+    TYPE: "dav2"
+    ARCH: "vits"
+    LORA_RANK: 8
+    LORA_ALPHA: 16
+  ITERATIVE_MODULE:
+    TASK: ['delta', 'delta', 'delta']
+    DELTA_ITER: {TYPE: "vit", ARCH: "vits", PATCH_SIZE: 8}
+    PROP_ITER: {TYPE: "vit", ARCH: "vits", PATCH_SIZE: 8}
+DATASETS:
+  CROP_SIZE: [384, 512]
+  TEST: ("kitti_2015_training_all", "eth3d_all")
+TEST:
+  EVAL_THRESH: (['0.5', '1.0', '2.0', '3.0', '4.0'], ['0.5', '1.0', '2.0', '3.0', '4.0'])
+  EVAL_MAX_DISP: [null, null]
+  EVAL_ONLY_VALID: (True, True)
+SOLVER:
+  MIX_PRECISION: True
+  NO_RESUME_OPTIMIZER: True

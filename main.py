@@ -104,6 +104,9 @@ def _sync_stop(stop):
 def _val_epe(result_dict):
     if not isinstance(result_dict, dict):
         return None
+    for name, v in result_dict.items():
+        if isinstance(v, dict) and "epe" in v and "thing" in str(name).lower():
+            return float(v["epe"])
     if "epe" in result_dict:
         return float(result_dict["epe"])
     for v in result_dict.values():

@@ -1,7 +1,7 @@
 ---
 title: 当前计划与执行
 type: plan
-updated: 2026-12-11
+updated: 2026-12-18
 note: 以 MASTER-PLAN.md 为准。主线 B8 + M1/M2/M3。
 status: active
 audience: agent
@@ -13,9 +13,9 @@ audience: agent
 
 ## 正在做
 
-**S1** 基线数字表：official / v12 / R1 / R2。占卡 `264842` 留给新主线，继任 `264843` 继续排队。不要 scancel 这两份。
+**S5 训 M2**（几何边界离散选择）。M1 已 `m1_fail_v2`，对照仍是 B8。规格：`memory/proposals/2026-12-18-module-redesign.md`。不要重训 M1，不要开 M3，不要 scancel。
 
-S0 已完成：活代码只留 warp-only WAFT（encoder → bins → 3× warp delta → convex upsample）。GMA / scale / stitch / fusion / AdaBins / DA3 / 蒸馏已移出 `algorithms/waft.py` 与 `model/`，配置与脚本进 `archive/closed-lines/`。未实现 M1/M2/M3。
+占卡：`264843` gpu01 训 M2。继任 `270460` 排队。
 
 ## 主线
 
@@ -27,11 +27,13 @@ S0 已完成：活代码只留 warp-only WAFT（encoder → bins → 3× warp de
 
 | 步 | 状态 |
 | --- | --- |
-| S0 停线归档 | 完成：活代码已剔除闭线路 |
-| S1 基线数字表 official / v12 / R1 / R2 | 进行中（YAML 已修好，正在评官方权重） |
-| S2 MDE | 待 S1 |
-| S3 训练 B8 | 待门禁 |
-| S4–S6 M1/M2/M3 | 串行 |
+| S0 停线归档 | 完成 |
+| S1 基线数字表 official / v12 / R1 / R2 | 完成，门禁通过 |
+| S2 MDE | 完成。KITTI D1 MDE=0.155；ETH3D 被换分块拉爆，不作门禁 |
+| S3 训练 B8 | 完成。S1 同口径全表已补（Dmax=320） |
+| S4 M1 | 完成评测。1 万步最好但仍 **< MDE**，V2 失败；4 万步 KITTI 差于 B8 |
+| S5 M2 | 训练中：离散选择 + 几何边门控 + 边界 CE。1 万步看 V0/V1 |
+| S6 M3 | 未开 |
 | S7 KITTI 3k 微调提榜 | 仅 V2 通过者 |
 
 ## 已知缺口（总纲 §9）

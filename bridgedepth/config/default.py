@@ -40,6 +40,15 @@ _CN.WAFT.LOSS = None
 _CN.WAFT.BIN_SPACING = "linear"
 # B8 及以后：梯度损失默认关。旧 Fusion/GMA/scale/stitch/蒸馏配置已从活代码剔除。
 _CN.WAFT.GRADIENT_LOSS_WEIGHT = 0
+# 模块开关。默认全关 = 与 B8 同图。一次只开一个。
+_CN.WAFT.MODULE = CN()
+_CN.WAFT.MODULE.M1 = False   # 序关系融合：delta_proj +2ch，新列零初始化
+_CN.WAFT.MODULE.M2 = False   # 边界侧别离散选择：disp_up 之后。S5 才开
+_CN.WAFT.MODULE.M3 = False   # 多范围候选。S6 才开
+_CN.WAFT.MODULE.M1_WINDOW = 8
+_CN.WAFT.MODULE.M2_K = 9
+_CN.WAFT.MODULE.M2_EDGE_TAU = 1.0
+_CN.WAFT.MODULE.M2_SEL_WEIGHT = 0.0
 
 _CN.WAFT.ITERATIVE_MODULE.TASK = []
 

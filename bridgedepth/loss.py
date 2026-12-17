@@ -82,6 +82,9 @@ class WAFTCriterion(nn.Module):
         self.grad_weight = float(getattr(cfg.WAFT, 'GRADIENT_LOSS_WEIGHT', 0))
         if self.grad_weight > 0:
             self.weight_dict.update({'grad': self.grad_weight})
+        self.m2_sel_weight = float(getattr(getattr(cfg.WAFT, "MODULE", object()), "M2_SEL_WEIGHT", 0) or 0)
+        if self.m2_sel_weight > 0:
+            self.weight_dict.update({"m2_sel": self.m2_sel_weight})
         
     def forward(self, outputs, targets, log):
         loss_dict = {}
@@ -93,6 +96,12 @@ class WAFTCriterion(nn.Module):
             'BP-2': (epe[valid] > 2).float().mean().item(),
             'D1': ((epe[valid] > 3) & (epe[valid] / targets['disp'][valid] > 0.05)).float().mean().item()
         }
+        if 'm1_ordinal_agree' in outputs:
+            metrics['m1_agree'] = float(outputs['m1_ordinal_agree'].detach())
+        if "m2_gate" in outputs:
+            metrics["m2_gate"] = float(outputs["m2_gate"].detach())
+        if "m2_conf" in outputs:
+            metrics["m2_conf"] = float(outputs["m2_conf"].detach())
         
         if 'mixlap' in self.cfg.WAFT.LOSS[0]:
             loss = init_loss(outputs, targets, max_disp=self.cfg.WAFT.MAX_DISP)
@@ -105,6 +114,19 @@ class WAFTCriterion(nn.Module):
                 loss = gradient_loss(outputs, targets)
                 loss_dict.update({'grad': loss})
                 metrics.update({'grad': loss.item()})
+            if self.m2_sel_weight > 0 and "m2_logits" in outputs:
+                from model.modules.discrete_select import m2_select_loss
+                tau = float(getattr(self.cfg.WAFT.MODULE, "M2_EDGE_TAU", 1.0))
+                sel, acc, n_edge = m2_select_loss(
+                    outputs["m2_logits"],
+                    outputs["m2_cands"],
+                    targets["disp"],
+                    targets["valid"],
+                    max_disp=self.cfg.WAFT.MAX_DISP,
+                    tau=tau,
+                )
+                loss_dict.update({"m2_sel": sel})
+                metrics.update({"m2_sel": float(sel.detach()), "m2_acc": acc, "m2_n_edge": n_edge})
         elif 'wprob' in self.cfg.WAFT.LOSS[0]:
             n_bins = (int)(self.cfg.WAFT.LOSS[0].split('_')[-1]) + 1
             tasks = self.cfg.WAFT.ITERATIVE_MODULE.TASK
