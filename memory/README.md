@@ -26,6 +26,7 @@ audience: agent
 | `proposals/2026-12-18-module-redesign.md` | **M1 失败后的 M2 设计与门禁** |
 | `proposals/2026-12-18-unified-protocol.md` | **统一训练与评测协议**：八集 40k B8 协议 + KITTI-15 train All D1（MDE 0.155）；对外只认榜单 |
 | `proposals/2026-12-18-baseline-alternatives.md` | **可替换基线评估**：PromptStereo（CVPR 2026）唯一合格；三步决策 |
+| `proposals/2026-12-18-ruler-experiment-plan.md` | **标尺实验执行计划**：用 PromptStereo 公开权重做外部参照；判定留/换（≥0.31 D1 才换）；含 R0–R4 矩阵与提榜/迁移步骤 |
 | `reports/2026-12-18-weekly.md` | 周报：最新指标、本周进度、观察、下周 |
 | `proposals/2026-12-11-plan-v4-modules.md` | M1/M2/M3 原设计 |
 | `proposals/2026-12-11-two-stage-protocol.md` | 先训后微调协议 |
