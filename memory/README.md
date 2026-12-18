@@ -24,6 +24,7 @@ audience: agent
 | `experiments.md` | 已经测过的数字 |
 | `proposals/2026-12-11-baseline-decision.md` | B8 基线与 S1 schema |
 | `proposals/2026-12-18-module-redesign.md` | **M1 失败后的 M2 设计与门禁** |
+| `proposals/2026-12-18-unified-protocol.md` | **统一训练与评测协议**：八集 40k B8 协议 + KITTI-15 train All D1（MDE 0.155）；对外只认榜单 |
 | `reports/2026-12-18-weekly.md` | 周报：最新指标、本周进度、观察、下周 |
 | `proposals/2026-12-11-plan-v4-modules.md` | M1/M2/M3 原设计 |
 | `proposals/2026-12-11-two-stage-protocol.md` | 先训后微调协议 |
