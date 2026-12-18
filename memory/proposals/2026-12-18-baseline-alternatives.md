@@ -8,6 +8,13 @@ audience: agent
 inputs: Windsrain/PromptStereo 仓库与训练配置（2026-12-18 查）、WAFT 2603.24836、2026-12-11 调研
 ---
 
+> **约束更新（2026-12-18）**：PromptStereo 用 DAv2-**ViT-L** 骨干，**本环境训不了（ViT-L 无法运行训练）**。据此重排：
+> - **PromptStereo 不再作 host**。只保留"推理做标尺"的可能：它的 backbone 是冻结的（`model/promptstereo/extractor.py` 里 `freeze_module(self.pretrained)`），如果只做推理能跑，就继续做标尺；不能跑就完全弃用。
+> - 刚查了 GREATEN-Stereo 的官方训练脚本：`--backbone_type vitl --backbone_ckpt depth_anything_v2_vitl.pth`，**同样要 ViT-L**，也不能当 host。
+> - "2026 + 最强一档 + 我们能训"三条同时满足的候选已不存在。剩下可训的是 **DEFOM-Stereo ViT-S（CVPR 2025，18.5M，论文在 RTX 4090 上训练，SceneFlow-only 200k）** 和 LiteMatch（2026，3.36–9.58M，但 SceneFlow 1M iter、A6000 4–5 天，贵）。
+> - **结论改为：留在 WAFT**（ECCV 2026，DAv2-S 训得动，B8/M1/M2 都在上面）。对外可比性走榜单提交，不再靠换 host 解决。
+
+
 # 可替换基线评估
 
 ## 0. 结论

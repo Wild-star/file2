@@ -8,6 +8,13 @@ audience: agent, remote-operator
 depends_on: proposals/2026-12-18-unified-protocol.md、proposals/2026-12-18-baseline-alternatives.md
 ---
 
+> **约束更新（2026-12-18）**：本环境无法训练 ViT-L 模型（PromptStereo 用 DAv2-ViT-L；GREATEN 的训练脚本也是 `--backbone_type vitl`）。
+> - **本计划的 R1–R4 只保留"推理"用途**（标尺实验不需要训练）。若 PromptStereo 的权重连推理也跑不动（显存），就放弃这整个标尺，直接用论文表数字作背景（注明不可同口径比）。
+> - **§4 的判定"换 host"一条作废**：PromptStereo 不能训，换过去也无从做模块。判定只剩两种：留在 WAFT（把 B8 提榜）或"无可用替代"。
+> - 先试：PromptStereo 的 backbone 是冻结的（`model/promptstereo/extractor.py` 的 `freeze_module`），显存大头在激活；若 OOM，可 batch=1、crop 384×768 试。若仍不行，按上条放弃。
+> - §6 的"迁移到 PromptStereo"整节不再执行。
+
+
 # 标尺实验与换基线判定
 
 ## 0. 目的、产出、约束
