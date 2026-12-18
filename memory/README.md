@@ -24,6 +24,7 @@ audience: agent
 | `experiments.md` | 已经测过的数字 |
 | `proposals/2026-12-11-baseline-decision.md` | B8 基线与 S1 schema |
 | `proposals/2026-12-18-module-redesign.md` | **M1 失败后的 M2 设计与门禁** |
+| `reports/2026-12-18-weekly.md` | 周报：最新指标、本周进度、观察、下周 |
 | `proposals/2026-12-11-plan-v4-modules.md` | M1/M2/M3 原设计 |
 | `proposals/2026-12-11-two-stage-protocol.md` | 先训后微调协议 |
 | `proposals/2026-12-11-module-directions-crossdomain.md` | **五个模块方向（跨域）**：A 可学习 warp 残差校正 / E 自适应步长 / C 点式边界细化 / B 序关系融合 / D token 动态计算 |
