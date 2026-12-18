@@ -13,6 +13,7 @@ inputs: Windsrain/PromptStereo 仓库与训练配置（2026-12-18 查）、WAFT 
 > - 刚查了 GREATEN-Stereo 的官方训练脚本：`--backbone_type vitl --backbone_ckpt depth_anything_v2_vitl.pth`，**同样要 ViT-L**，也不能当 host。
 > - "2026 + 最强一档 + 我们能训"三条同时满足的候选已不存在。剩下可训的是 **DEFOM-Stereo ViT-S（CVPR 2025，18.5M，论文在 RTX 4090 上训练，SceneFlow-only 200k）** 和 LiteMatch（2026，3.36–9.58M，但 SceneFlow 1M iter、A6000 4–5 天，贵）。
 > - **结论改为：留在 WAFT**（ECCV 2026，DAv2-S 训得动，B8/M1/M2 都在上面）。对外可比性走榜单提交，不再靠换 host 解决。
+> - **源码核查（2026-12-18）**：PromptStereo 只带一份 `config/model/promptstereo.yaml`（encoder: vitl, features 256, out_channels [256,512,1024,1024]）；HF 四个权重也全是 ViT-L。但仓库内 `model/depth_anything_v2/dpt.py:191-196` 的 `intermediate_layer_idx` 支持 vits/vitb，且 `model/promptstereo/*.py` 里没有写死 256/1024 之类通道数（全部读 `cfg.pretrained_model.features/out_channels`）——改成 `encoder=vits, features=64, out_channels=[48,96,192,384], checkpoint=depth_anything_v2_vits.pth` 可以搭出一个 PromptStereo-S 版本。**但没有官方的 ViT-S 权重**，得从零训，数字不能与论文表并列；且能否在 4×A100 训得动要实测。
 
 
 # 可替换基线评估
